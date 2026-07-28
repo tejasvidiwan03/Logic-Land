@@ -28,7 +28,7 @@ class Settings(BaseSettings):
     DEBUG: bool = True
 
     # --- Database ---
-    DATABASE_URL: str = "sqlite+aiosqlite:///./logicland.db"
+    DATABASE_URL: str = "sqlite+aiosqlite:///./database.db"
 
     # --- JWT / Auth ---
     JWT_SECRET_KEY: str = _INSECURE_DEFAULT_SECRET
