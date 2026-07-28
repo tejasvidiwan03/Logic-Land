@@ -1,0 +1,76 @@
+# LogicLand — local/production-shaped multi-container setup.
+#
+#   docker compose up -d --build      # start everything
+#   docker compose logs -f backend    # tail backend logs
+#   docker compose down               # stop (data volume persists)
+#   docker compose down -v            # stop AND wipe the SQLite volume
+#
+# Both services define healthchecks; the frontend won't be marked healthy
+# until the backend already is, mirroring how an ALB target group /
+# App Runner health check would gate traffic in AWS.
+
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    image: logicland-backend:latest
+    container_name: logicland-backend
+    restart: unless-stopped
+    env_file:
+      - ./backend/.env
+    environment:
+      # Overridable without editing .env — useful for compose-specific values.
+      - PORT=8000
+    ports:
+      - "8000:8000"
+    volumes:
+      # Named volume = persistent SQLite storage across container
+      # restarts/redeploys. Mounted at the same path DATABASE_URL points to.
+      - logicland_db_data:/app/data
+      - logicland_logs:/app/logs
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/api/health/live"]
+      interval: 30s
+      timeout: 5s
+      start_period: 15s
+      retries: 3
+    networks:
+      - logicland_net
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        # Left empty on purpose: the frontend calls relative "/api/..."
+        # paths, and nginx.conf reverse-proxies those to the backend
+        # service same-origin — no cross-origin calls, no CORS needed for
+        # this compose setup. Only set this build arg if you're deploying
+        # the frontend and backend to two separate origins (see
+        # docs/DEPLOYMENT.md).
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-}
+    image: logicland-frontend:latest
+    container_name: logicland-frontend
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/healthz"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
+    networks:
+      - logicland_net
+
+networks:
+  logicland_net:
+    driver: bridge
+
+volumes:
+  logicland_db_data:
+  logicland_logs:

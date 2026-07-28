@@ -1,0 +1,31 @@
+# --- Core framework ---
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+starlette==0.41.3
+gunicorn==23.0.0
+
+# --- Settings / validation ---
+pydantic==2.10.4
+pydantic-settings==2.7.0
+email-validator==2.2.0
+
+# --- Database (async SQLAlchemy + SQLite driver) ---
+sqlalchemy==2.0.36
+aiosqlite==0.20.0
+greenlet==3.1.1
+
+# --- Auth: JWT + password hashing ---
+python-jose[cryptography]==3.3.0
+passlib[bcrypt]==1.7.4
+bcrypt==4.2.1
+python-multipart==0.0.20
+
+# --- Google Gemini SDK ---
+google-generativeai==0.8.3
+
+# --- Production hardening ---
+slowapi==0.1.9          # rate limiting
+sentry-sdk==2.19.2       # optional error monitoring (only activates if SENTRY_DSN is set)
+
+# --- Utilities ---
+python-dotenv==1.0.1
